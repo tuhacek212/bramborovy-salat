@@ -9,20 +9,21 @@ Tajné klíče vkládej jen do uvedených políček. Nikdy je nedávej do soubor
    veřejný patří do `data/nastaveni.js`, tajný do Workeru (krok 4).
 
 ## 2. Firebase
-1. Založ nový projekt, například `bramborovejsalat`, a v něm Firestore v evropském regionu, v produkčním režimu.
-2. Pravidla z `firestore.rules` vlož do záložky Rules. Zakazují přístup všem kromě servisních účtů.
-3. Pro pole `t` v kolekcích `listky` a `karantena` přidej výjimku z indexování.
-4. V Google Cloud (IAM, Service accounts) založ dva účty a ke každému klíč JSON:
-   - `brana`, role Cloud Datastore User,
-   - `prepocet`, role Cloud Datastore Viewer.
-5. ID projektu patří do `worker/wrangler.toml` (řádek `PROJEKT`).
+Hotovo: projekt `brsalat-46fa3` (tarif Spark, zdarma), Firestore ve Frankfurtu, pravidla nepustí zvenku nikoho, vypnutý index na poli `t`.
+
+Zbývá v Google Cloud (IAM, Service accounts) založit dva účty a ke každému klíč JSON:
+- `brana`, role Cloud Datastore User,
+- `prepocet`, role Cloud Datastore Viewer.
 
 ## 3. GitHub
-1. Veřejný repozitář `bramborovy-salat`, ve kterém bude tento projekt.
-2. Settings, Pages: zdroj GitHub Actions, vlastní doména `bramborovejsalat.cz`.
-3. Teprve potom v Cloudflare DNS: CNAME `@` na `tuhacek212.github.io`. Nejdřív bez proxy, dokud GitHub nevydá certifikát, pak zapnout proxy
+Hotovo: veřejný repozitář a zkušební web na https://tuhacek212.github.io/bramborovy-salat/. Po každém nahrání se sám aktualizuje.
+
+Zbývá:
+1. Settings, Pages: vlastní doména `bramborovejsalat.cz`.
+2. Teprve potom v Cloudflare DNS: CNAME `@` na `tuhacek212.github.io`. Nejdřív bez proxy, dokud GitHub nevydá certifikát, pak zapnout proxy
    a v SSL/TLS nastavit režim Full (strict).
-4. Settings, Secrets, Actions: `GOOGLE_UCET` (klíč účtu `prepocet`), `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+3. Settings, Secrets, Actions: `GOOGLE_UCET` (klíč účtu `prepocet`), `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+4. Tamtéž v záložce Variables: `PREPOCET` = `ano`. Tím se zapne přepočet každých 20 minut.
 
 ## 4. Brána
 1. V Actions spusť „Nasazení brány“.
