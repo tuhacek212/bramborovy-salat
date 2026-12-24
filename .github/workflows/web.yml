@@ -1,0 +1,28 @@
+name: Web a přepočet výsledků
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+  schedule:
+    - cron: '3,23,43 * * * *'
+permissions: { contents: read }
+concurrency: { group: web, cancel-in-progress: false }
+jobs:
+  web:
+    # Pravidelný přepočet běží až po zapnutí databáze: proměnná PREPOCET = ano (Settings, Variables, Actions).
+    if: github.event_name != 'schedule' || vars.PREPOCET == 'ano'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages }
+    steps:
+      # Akce jsou připnuté na konkrétní otisk, aby je nikdo nemohl potichu vyměnit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Přepočet hlasů
+        env: { GOOGLE_UCET: '${{ secrets.GOOGLE_UCET }}' }
+        run: |
+          if [ -n "$GOOGLE_UCET" ]; then python3 nastroje/prepocet.py; else echo "Bez databáze, zůstávají zkušební výsledky."; fi
+      - name: Jen soubory webu
+        run: mkdir _site && cp -r index.html styl.css app.js data obrazky salat CNAME _site/
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

@@ -1,0 +1,8 @@
+*.json.key
+*ucet*.json
+.dev.vars
+.wrangler/
+node_modules/
+__pycache__/
+_site/
+desktop.ini

@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="cs"><meta charset="utf-8"><title>Náhled odkazu 1200 × 630</title>
+<!-- Fotí se přes nastroje/nahledy.py. Bez parametrů obecný náhled, s ?nazev=…&s=… náhled jednoho typu, s ?seznam vypíše všechny typy. -->
+<style>
+body { margin: 0; width: 1200px; height: 630px; background: #FFD53D; color: #1B2A5B; font-family: system-ui, "Segoe UI", sans-serif; position: relative; overflow: hidden; }
+h1 { position: absolute; left: 60px; top: 48px; margin: 0; font-size: 92px; line-height: .98; font-weight: 900; letter-spacing: -.035em; width: 640px; }
+svg { position: absolute; right: 24px; top: 70px; width: 600px; }
+p { position: absolute; left: 60px; bottom: 48px; margin: 0; font-size: 38px; font-weight: 800; display: flex; gap: 18px; align-items: center; }
+b { padding: 10px 24px; border-radius: 12px; border: 4px solid #1B2A5B; background: #fff; } b:first-child { background: #00786B; border-color: #00786B; color: #fff; }
+i { position: absolute; right: 60px; bottom: 62px; font-size: 32px; font-weight: 800; font-style: normal; }
+h1 small { display: block; font-size: 40px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 18px; }
+iframe { position: absolute; left: -9999px; width: 1000px; height: 800px; }
+</style>
+<h1>Co dáváš do bramborovýho salátu?</h1><svg viewBox="0 -78 490 324"></svg>
+<p><b>Tým jablkář</b> × <b>Tým bez jablka</b></p><i>bramborovejsalat.cz</i><pre id="v" hidden></pre>
+<script src="../data/suroviny.js"></script><script src="../data/salaty.js"></script><script src="../testy/salaty.test.js"></script>
+<script>
+const q = new URLSearchParams(location.search), nazev = q.get('nazev');
+if (q.has('seznam')) {
+  const typy = new Map(ocekavam.filter(([s]) => s.trim().split(' ').length > 2).map(([s, n]) => [n, s.trim().split(' ').join('-')]));
+  document.getElementById('v').textContent = 'TYPY' + encodeURIComponent(JSON.stringify([...typy])) + 'KONEC';
+} else {
+  if (nazev) {
+    const h = document.querySelector('h1');
+    h.innerHTML = '<small></small><span></span>'; h.firstChild.textContent = 'Můj bramborovej salát:'; h.lastChild.textContent = nazev;
+    document.querySelector('p').textContent = 'A co do něj dáváš ty?';
+  }
+  localStorage.setItem('bramborovejsalat', JSON.stringify({ v: Object.fromEntries((q.get('s') || 'okurky-majoneza-vejce-mrkev-cibule-hrasek-jablko-salam').split('-').map(x => [x, 1])), n: [] }));
+  const f = document.createElement('iframe'); f.src = '../index.html';
+  f.onload = () => { document.querySelector('svg').innerHTML = f.contentDocument.getElementById('misa').innerHTML; localStorage.removeItem('bramborovejsalat'); };
+  document.body.append(f);
+}
+</script></html>

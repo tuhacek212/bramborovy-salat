@@ -1,0 +1,7 @@
+rules_version = '2';
+// Z prohlížeče nesmí do databáze nikdo. Zapisuje jen Worker a čte jen přepočet, oba přes servisní účet.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /{vse=**} { allow read, write: if false; }
+  }
+}
