@@ -1,4 +1,4 @@
-# Co zbývá do ostrého spuštění
+# Provoz webu
 
 V projektu nejsou žádné tajné klíče a nic se nikam nevkládá. Klíč v `data/nastaveni.js` je veřejný, jen určuje projekt.
 
@@ -8,10 +8,8 @@ V projektu nejsou žádné tajné klíče a nic se nikam nevkládá. Klíč v `d
 - **Přepočet:** GitHub se do Google Cloudu hlásí bez klíče (Workload Identity Federation, fond `github`). Smí jen číst databázi
   a pustí to jen větev `main` tohoto repozitáře. Zapíná a vypíná se proměnnou `PREPOCET` (Settings, Secrets and variables, Actions, Variables).
 
-## Zbývá: doména u Wedosu
-1. V DNS domény `bramborovejsalat.cz` nastavit čtyři záznamy A pro kořen domény: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`.
-2. Záznam CNAME `www` na `tuhacek212.github.io`. Ostatní záznamy A, AAAA a CNAME pro kořen a `www` smazat, poštovní (MX, TXT) nechat.
-3. Na GitHubu v Settings, Pages nastavit vlastní doménu a po vydání certifikátu zapnout Enforce HTTPS.
+- **Doména** `bramborovejsalat.cz`: v DNS u Wedosu čtyři záznamy A (`185.199.108.153` až `185.199.111.153`), dva AAAA (`2606:50c0:8000::153`, `2606:50c0:8001::153`)
+  a CNAME `www` na `tuhacek212.github.io`. Certifikát i HTTPS obstarává GitHub. Kdyby web najednou hlásil chybu 508, vrátil Wedos do DNS adresy své ochrany (185.8.237.x).
 
 ## Údržba
 - **Po změně surovin:** doplnit `data/suroviny.js` i `firestore.rules`, pravidla publikovat ve Firebase (Firestore, Rules) a spustit `python testy/test_pravidla.py`.

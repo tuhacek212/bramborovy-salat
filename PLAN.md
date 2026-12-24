@@ -1,7 +1,7 @@
 # Bramborový salát: plán
 
 Webová anketa, kde Češi jednou provždy rozhodnou, co do bramborového salátu patří. Stav k 24. 12. 2026.
-Web běží na GitHubu, hlasy se ukládají do Firebase. Zbývající kroky jsou v `SPUSTENI.md`.
+Web běží na bramborovejsalat.cz, hlasy se ukládají do Firebase. Provoz a údržba jsou v `SPUSTENI.md`.
 
 ## 1. V kostce
 
@@ -108,7 +108,7 @@ Ověřeno 24. 12. 2026 v registru CZ.NIC. Volná doména může kdykoli zmizet.
 
 1. ~~Rešerše, seznam surovin, doména~~ hotovo.
 2. ~~Web, ukládání hlasů, přepočet a jejich testy~~ hotovo.
-3. Doména podle `SPUSTENI.md`.
+3. ~~Doména a zveřejnění~~ hotovo.
 4. Zkouška s rodinou a známými, oprava seznamu surovin.
 5. Zátěžový test a placené tarify (listopad 2027).
 6. Kampaň 2027: oslovit média kolem 1. prosince, špička přijde 20.–24. 12. Po Vánocích článek s výsledky.
