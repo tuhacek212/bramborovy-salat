@@ -1,43 +1,20 @@
 # Co zbývá do ostrého spuštění
 
-Tajné klíče vkládej jen do uvedených políček. Nikdy je nedávej do souborů projektu ani do chatu.
+V projektu nejsou žádné tajné klíče a nic se nikam nevkládá. Klíč v `data/nastaveni.js` je veřejný, jen určuje projekt.
 
-## 1. Cloudflare a doména
-1. Do účtu s Rychlopočty přidej `bramborovejsalat.cz`, tarif Free.
-2. U Wedosu přepiš DNS servery domény na dva, které Cloudflare ukáže. Teď jsou tam servery Wedosu.
-3. V části Turnstile založ widget pro `bramborovejsalat.cz`, režim Managed. Vzniknou dva klíče:
-   veřejný patří do `data/nastaveni.js`, tajný do Workeru (krok 4).
+## Hotovo
+- **Firebase** `brsalat-46fa3` (tarif Spark, zdarma): Firestore ve Frankfurtu, anonymní přihlášení, pravidla z `firestore.rules`, vypnutý index na poli `t`.
+- **GitHub:** veřejný repozitář, web se po nahrání do větve `main` sám zveřejní.
+- **Přepočet:** GitHub se do Google Cloudu hlásí bez klíče (Workload Identity Federation, fond `github`). Smí jen číst databázi
+  a pustí to jen větev `main` tohoto repozitáře. Zapíná a vypíná se proměnnou `PREPOCET` (Settings, Secrets and variables, Actions, Variables).
 
-## 2. Firebase
-Hotovo: projekt `brsalat-46fa3` (tarif Spark, zdarma), Firestore ve Frankfurtu, pravidla nepustí zvenku nikoho, vypnutý index na poli `t`.
+## Zbývá: doména u Wedosu
+1. V DNS domény `bramborovejsalat.cz` nastavit čtyři záznamy A pro kořen domény: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`.
+2. Záznam CNAME `www` na `tuhacek212.github.io`. Ostatní záznamy A, AAAA a CNAME pro kořen a `www` smazat, poštovní (MX, TXT) nechat.
+3. Na GitHubu v Settings, Pages nastavit vlastní doménu a po vydání certifikátu zapnout Enforce HTTPS.
 
-Hotové jsou i dva servisní účty: `brana` (Cloud Datastore User) a `prepocet` (Cloud Datastore Viewer). Ke každému existuje jeden klíč JSON,
-který má u sebe jen správce. Do GitHubu a Cloudflare se vkládají až při zapnutí, jinak by přepočet nahradil zkušební čísla prázdnými.
-
-## 3. GitHub
-Hotovo: veřejný repozitář a zkušební web na https://tuhacek212.github.io/bramborovy-salat/. Po každém nahrání se sám aktualizuje.
-
-Zbývá:
-1. Settings, Pages: vlastní doména `bramborovejsalat.cz`.
-2. Teprve potom v Cloudflare DNS: CNAME `@` na `tuhacek212.github.io`. Nejdřív bez proxy, dokud GitHub nevydá certifikát, pak zapnout proxy
-   a v SSL/TLS nastavit režim Full (strict).
-3. Settings, Secrets, Actions: `GOOGLE_UCET` (klíč účtu `prepocet`), `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
-4. Tamtéž v záložce Variables: `PREPOCET` = `ano`. Tím se zapne přepočet každých 20 minut.
-
-## 4. Brána
-1. V Actions spusť „Nasazení brány“.
-2. V Cloudflare u Workeru `bramborovejsalat-api` přidej tři tajné hodnoty (Settings, Variables and Secrets):
-   - `TAJEMSTVI`: náhodný text, aspoň 40 znaků. Po spuštění už ho neměnit, jinak všichni přijdou o svůj lístek.
-   - `TURNSTILE_TAJNY`: tajný klíč widgetu.
-   - `GOOGLE_UCET`: klíč účtu `brana`.
-
-## 5. Zapnutí
-1. V `data/nastaveni.js` nastavit `api: true` a doplnit veřejný klíč Turnstile.
-2. Zkouška: hlas z telefonu i počítače, znovu načíst stránku, změnit hlas, počkat na přepočet.
-3. V Cloudflare přidat hlavičky `Strict-Transport-Security`, `X-Frame-Options: DENY` a `X-Content-Type-Options: nosniff`.
-4. Ve Firebase nastavit upozornění na útratu, pokud se zapne placený tarif.
-
-## Kontrola karantény
-Z jedné IP adresy se denně rovnou započítá 30 nových lístků, další jdou do kolekce `karantena`. Přepočet vypisuje, kolik jich tam je.
-Mobilní operátoři a velké firmy mají za jednou adresou hodně lidí, takže před Vánoci je potřeba limit `NOVYCH_NA_IP` zvýšit
-nebo oprávněné lístky přesunout do `listky`.
+## Údržba
+- **Po změně surovin:** doplnit `data/suroviny.js` i `firestore.rules`, pravidla publikovat ve Firebase (Firestore, Rules) a spustit `python testy/test_pravidla.py`.
+- **Limity zdarma:** 20 000 uložených hlasů denně. Nad to se hlasy nezapíšou, prohlížeč to zkouší dál. Před velkou kampaní zapnout placený tarif Blaze a upozornění na útratu.
+- **Mobilní sítě:** Firebase povolí 100 nových anonymních účtů za hodinu z jedné IP adresy. Před kampaní limit zvýšit (Authentication, Settings).
+- **Vypnutí hlasování:** v `data/nastaveni.js` nastavit `klic: ''`.

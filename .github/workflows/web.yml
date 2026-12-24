@@ -19,9 +19,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
       - name: Přepočet hlasů
-        env: { GOOGLE_UCET: '${{ secrets.GOOGLE_UCET }}' }
-        run: |
-          if [ -n "$GOOGLE_UCET" ]; then python3 nastroje/prepocet.py; else echo "Bez databáze, zůstávají zkušební výsledky."; fi
+        if: vars.PREPOCET == 'ano'
+        env:
+          PROJEKT: brsalat-46fa3
+          POSKYTOVATEL: projects/964903552905/locations/global/workloadIdentityPools/github/providers/github
+        run: python3 nastroje/prepocet.py
       - name: Jen soubory webu
         run: mkdir _site && cp -r index.html styl.css app.js data obrazky salat CNAME _site/
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

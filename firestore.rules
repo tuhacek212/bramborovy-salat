@@ -1,7 +1,31 @@
 rules_version = '2';
-// Z prohlížeče nesmí do databáze nikdo. Zapisuje jen Worker a čte jen přepočet, oba přes servisní účet.
+// Každý anonymní účet smí mít jediný lístek: listky/{svoje id}. Cizí lístky ani jejich seznam nikdo zvenku nepřečte.
 service cloud.firestore {
   match /databases/{db}/documents {
-    match /{vse=**} { allow read, write: if false; }
+    // Stejný seznam jako data/suroviny.js. Po přidání suroviny doplnit a znovu publikovat.
+    function suroviny() {
+      return [
+      'okurky', 'majoneza', 'vejce', 'mrkev', 'cibule', 'horcice', 'hrasek', 'jablko', 'salam', 'celer',
+      'lak', 'petrzel', 'sunka', 'tatarka', 'ocet', 'smetana', 'worcester', 'jogurt', 'kukurice', 'cukr',
+      'paprika', 'kren', 'kecup', 'kapary', 'cesnek', 'slanina', 'uzene', 'kari', 'olivy', 'fazole',
+      'balkan', 'pazitka', 'kopr', 'vyvar', 'brusinky', 'sojaneza', 'houby', 'pomeranc', 'slehacka', 'orechy',
+      'niva', 'chia', 'tunak', 'chilli', 'cuketa', 'redkvicky', 'repa', 'kedlubna', 'ananas', 'porek',
+      'citron', 'syrecky', 'olej', 'med', 'syr', 'zeli', 'parek', 'mango', 'avokado', 'kyselaryba',
+      'petrzelka', 'dzem', 'rajcata', 'krevety', 'sardinky'
+      ];
+    }
+    function muj(id) {
+      return request.auth != null && request.auth.uid == id;
+    }
+    function platny(d) {
+      return d.keys().hasOnly(['v', 't']) && d.t == request.time
+        && d.v is map && d.v.size() >= 3
+        && d.v.keys().hasOnly(suroviny()) && d.v.values().hasOnly([1]);
+    }
+    match /listky/{id} {
+      allow get, delete: if muj(id);
+      allow create: if muj(id) && platny(request.resource.data);
+      allow update: if muj(id) && platny(request.resource.data) && request.time > resource.data.t + duration.value(2, 's');
+    }
   }
 }

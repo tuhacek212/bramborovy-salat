@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Bramborovej salát: co do něj patří?</title>
 <meta name="description" content="Patří tam jablko? A gothaj? Slož svůj salát a zjisti, kolik lidí by kvůli němu odešlo od stolu.">
@@ -52,11 +52,10 @@
 </main>
 
 <footer>
-  <div id="turnstile"></div>
   <p id="stavOdeslani" role="status"></p>
   <details><summary>O anketě</summary>
     <p>Anketa pro radost, ne reprezentativní průzkum. Brambory, sůl a pepř jsou v každém salátu, o těch se nehlasuje. Hlas můžeš kdykoli změnit. Za pokaženou rodinnou večeři neručíme.</p>
-    <p>Každé zařízení má jeden hlasovací lístek. Nechceme jméno ani e-mail. V prohlížeči zůstane jen technická cookie, podle které poznáme tvůj lístek. Z IP adresy ukládáme nejvýš dva dny nečitelný otisk, aby nikdo nehlasoval hromadně. Roboty zastavuje služba Cloudflare Turnstile a podezřelé lístky před započítáním kontrolujeme.</p>
+    <p>Každý prohlížeč má jeden hlasovací lístek. Nechceme jméno ani e-mail. Hlasy ukládá služba Firebase od Googlu v Německu pod náhodným číslem, které si pamatuje i tvůj prohlížeč. Když vybereš míň než tři suroviny, lístek se smaže.</p>
   </details>
 </footer>
 

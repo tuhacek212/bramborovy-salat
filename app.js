@@ -24,68 +24,77 @@ function uloz() {
   try { localStorage.setItem(KLIC, JSON.stringify(listek)); } catch { /* anonymní režim */ }
 }
 
-/* ---------- odesílání (přes /api, viz worker/index.js) ---------- */
-const NASTAVENI = window.NASTAVENI || { api: false };
-let casovac = 0, prvniZmena = 0, odesila = false, pokusy = 0;
+/* ---------- ukládání hlasu do Firestore ----------
+   Prohlížeč dostane anonymní účet Firebase a smí zapsat jediný dokument: listky/{svoje id}.
+   Co v něm smí být, hlídají pravidla ve firestore.rules. Klíč v nastaveni.js je veřejný, jen určuje projekt. */
+const NASTAVENI = window.NASTAVENI || {};
+const DATABAZE = `projects/${NASTAVENI.projekt}/databases/(default)/documents`;
+const KLIC_UCTU = KLIC + '-ucet';
+let casovac = 0, prvniZmena = 0, odesila = false, pokusy = 0, vstupenka = null;
 function zmena() {
   listek.ceka = true; uloz();
-  if (!NASTAVENI.api) return;
+  if (!NASTAVENI.klic) return;
   prvniZmena ||= Date.now();
   // čeká se na pauzu v klikání, nejdéle ale 20 sekund
   naplanuj(Date.now() - prvniZmena > 20000 ? 0 : 4000);
 }
 function naplanuj(ms) { clearTimeout(casovac); casovac = setTimeout(odesli, ms); }
-let turnstile = null;
-function overeni() {
-  turnstile ||= new Promise((ok, chyba) => {
-    const s = document.createElement('script');
-    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    s.onload = ok; s.onerror = () => { turnstile = null; s.remove(); chyba(new Error('turnstile')); };
-    document.head.append(s);
-  });
-  return turnstile.then(() => new Promise((ok, chyba) => {
-    const w = window.turnstile.render('#turnstile', {
-      sitekey: NASTAVENI.turnstile, action: 'hlas', language: 'cs', appearance: 'interaction-only',
-      callback: t => { ok(t); setTimeout(() => window.turnstile.remove(w), 0); },
-      'error-callback': () => { chyba(new Error('turnstile')); setTimeout(() => window.turnstile.remove(w), 0); return true; },
-    });
-  }));
+function posli(url, telo, hlavicky = {}, dal = {}) {
+  return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...hlavicky }, body: JSON.stringify(telo), ...dal });
+}
+// Vrátí platnou vstupenku. Účet se zakládá jen jednou, pak se obnovuje, aby měl prohlížeč pořád stejný lístek.
+async function prihlas() {
+  if (vstupenka && vstupenka.do > Date.now()) return vstupenka;
+  const klic = '?key=' + NASTAVENI.klic;
+  let obnova = null;
+  try { obnova = localStorage.getItem(KLIC_UCTU); } catch { /* anonymní režim */ }
+  if (obnova) {
+    const r = await posli('https://securetoken.googleapis.com/v1/token' + klic, { grant_type: 'refresh_token', refresh_token: obnova });
+    const d = await r.json();
+    if (r.ok) return zapamatuj(d.user_id, d.id_token, d.refresh_token, d.expires_in);
+    // Nový účet jen když starý opravdu neexistuje, ne při výpadku.
+    if (!/USER_NOT_FOUND|USER_DISABLED|TOKEN_EXPIRED|INVALID_REFRESH_TOKEN/.test(d.error?.message)) throw new Error('obnova ' + r.status);
+  }
+  const r = await posli('https://identitytoolkit.googleapis.com/v1/accounts:signUp' + klic, { returnSecureToken: true });
+  if (!r.ok) throw new Error('účet ' + r.status);
+  const d = await r.json();
+  return zapamatuj(d.localId, d.idToken, d.refreshToken, d.expiresIn);
+}
+function zapamatuj(id, token, obnova, sekund) {
+  try { localStorage.setItem(KLIC_UCTU, obnova); } catch { /* anonymní režim */ }
+  return vstupenka = { id, token, do: Date.now() + (sekund - 120) * 1000 };
+}
+// Do ankety jde až hotový salát. Kdo vybere míň než tři suroviny, tomu se dřívější lístek smaže.
+function zapisListek({ id, token }, dal) {
+  const name = `${DATABAZE}/listky/${id}`;
+  const zapis = hotovo() ? {
+    update: { name, fields: { v: { mapValue: { fields: Object.fromEntries(Object.keys(listek.v).map(k => [k, { integerValue: '1' }])) } } } },
+    updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }],
+  } : { delete: name };
+  return posli(`https://firestore.googleapis.com/v1/${DATABAZE}:commit`, { writes: [zapis] }, { authorization: 'Bearer ' + token }, dal);
 }
 async function odesli() {
-  if (odesila || !listek.ceka || !Object.keys(listek.v).length) return;
+  if (odesila || !listek.ceka || !(hotovo() || listek.odeslan)) return;
   odesila = true;
   try {
-    const t = listek.odeslan ? undefined : await overeni();
-    const obsah = () => ({ v: listek.v }), poslano = JSON.stringify(obsah());
-    const r = await fetch('/api/listek', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...obsah(), t }) });
-    // Cookie chybí nebo už neplatí: příště se ověří znovu a založí nový lístek.
-    if (r.status === 409 || r.status === 403) listek.odeslan = false;
-    if (!r.ok) throw new Error('stav ' + r.status);
-    listek.odeslan = true; pokusy = 0; prvniZmena = 0;
-    listek.ceka = JSON.stringify(obsah()) !== poslano;
+    const kdo = await prihlas(), poslano = JSON.stringify(listek.v), ulozeno = hotovo();
+    const r = await zapisListek(kdo);
+    if (r.status === 401) vstupenka = null;
+    if (!r.ok) throw new Error('zápis ' + r.status);
+    listek.odeslan = ulozeno; pokusy = 0; prvniZmena = 0;
+    listek.ceka = JSON.stringify(listek.v) !== poslano;
     $('stavOdeslani').textContent = '';
   } catch {
     pokusy++;
-    $('stavOdeslani').textContent = 'Hlasy se zatím neodeslaly. Máš je uložené v prohlížeči a zkusíme to znovu.';
+    $('stavOdeslani').textContent = 'Hlas se zatím neuložil. Máš ho v prohlížeči a zkusíme to znovu.';
   }
   odesila = false; uloz();
   if (listek.ceka) naplanuj(pokusy ? Math.min(300000, 5000 * 2 ** pokusy) : 4000);
 }
-async function obnov() {
-  if (!NASTAVENI.api) return;
-  if (listek.ceka) return naplanuj(1000);
-  if (Object.keys(listek.v).length) return;
-  try {
-    const { v } = await (await fetch('/api/listek')).json();
-    // Mezitím už mohl člověk začít hlasovat, jeho nové hlasy mají přednost.
-    if (!v) return;
-    listek.v = { ...Object.fromEntries(Object.entries(v).filter(([id]) => podleId[id])), ...listek.v };
-    listek.odeslan = true; uloz(); stranka();
-  } catch { /* nevadí, začne se s prázdnou mísou */ }
-}
+// Při zavření stránky se ještě stihne poslat poslední změna.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'hidden' || !NASTAVENI.api || !listek.ceka || !listek.odeslan || odesila) return;
-  fetch('/api/listek', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: listek.v }) }).catch(() => {});
+  if (document.visibilityState !== 'hidden' || !listek.ceka || odesila || !vstupenka || vstupenka.do < Date.now() || !(hotovo() || listek.odeslan)) return;
+  zapisListek(vstupenka, { keepalive: true }).catch(() => {});
 });
 
 /* ---------- výpočty ---------- */
@@ -430,6 +439,7 @@ function stranka() {
 addEventListener('hashchange', stranka);
 pozvanka();
 $('zkusebni').hidden = !window.VYSLEDKY.zkusebni;
+if (window.VYSLEDKY.skutecnych >= 0) $('zkusebni').textContent = `Čísla jsou zatím vymyšlená. Skutečná začnou od 20 receptů, teď jich je ${window.VYSLEDKY.skutecnych}.`;
 stranka();
-obnov();
+if (NASTAVENI.klic && listek.ceka) naplanuj(1000);
 })();

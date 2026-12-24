@@ -1,14 +1,14 @@
 # Bramborový salát: plán
 
 Webová anketa, kde Češi jednou provždy rozhodnou, co do bramborového salátu patří. Stav k 24. 12. 2026.
-Web i zabezpečení jsou napsané a otestované na počítači, zatím nejsou zveřejněné. Zbývající kroky jsou v `SPUSTENI.md`.
+Web běží na GitHubu, hlasy se ukládají do Firebase. Zbývající kroky jsou v `SPUSTENI.md`.
 
 ## 1. V kostce
 
 - **Cíl:** statistika o tom, co Češi dávají do bramborového salátu.
 - **Recept:** na úvodní stránce je celý seznam surovin a člověk vybere, co do salátu dává. Bez limitu počtu a bez registrace.
 - **Bez nesmyslů:** projdou jen schválené suroviny. Lidé jen klikají, volný text se nikam nepíše ani neposílá.
-- **Technika:** statický web na GitHub Pages, malá kontrolní brána na Cloudflare, hlasy ve Firestore, výsledky přepočítané každých 20 minut.
+- **Technika:** statický web na GitHub Pages, hlasy rovnou z prohlížeče do Firestore, výsledky přepočítané každých 20 minut.
 - **Doména:** bramborovejsalat.cz (koupená 24. 12. 2026 u Wedosu).
 - **Termín:** zkušební verze hned, hlavní kampaň od konce listopadu 2027.
 
@@ -40,8 +40,8 @@ Později: kraj (Morava proti Čechám), vývoj v čase, cibule syrová nebo spa�
 ## 4. Technika bez vlastního serveru
 
 ```
-prohlížeč ── stránka a vysledky.js ──> Cloudflare ──> GitHub Pages
-prohlížeč ── /api/listek ────────────> Cloudflare Worker (brána) ──> Firestore
+prohlížeč ── stránka a vysledky.js ──> GitHub Pages
+prohlížeč ── lístek ─────────────────> Firestore (hlídají pravidla)
 GitHub Actions každých 20 min ── sečte lístky ──> nový vysledky.js
 ```
 
@@ -52,40 +52,40 @@ GitHub Actions každých 20 min ── sečte lístky ──> nový vysledky.js
 
 ### Zabezpečení: jeden hlas bez registrace
 
-Stoprocentně to bez ověření totožnosti nejde. Kdo si vezme jiný telefon nebo smaže cookies, dostane nový lístek.
+Stoprocentně to bez ověření totožnosti nejde. Kdo si vezme jiný telefon nebo smaže data prohlížeče, dostane nový lístek.
 Cílem je, aby běžný člověk měl jeden lístek a podvod ve velkém se nevyplatil.
 
 | Vrstva | Co dělá |
 |---|---|
-| Podepsaná cookie | Zařízení má jeden lístek. Cookie nejde přečíst skriptem na stránce ani padělat. |
-| Cloudflare Turnstile | Nový lístek vznikne jen po ověření, že nejde o robota. Každé ověření platí jednou. |
-| Limit na IP adresu | Od 31. nového lístku za den z jedné adresy jdou další do karantény a nepočítají se, dokud je někdo nezkontroluje. |
-| Zavřená databáze | Z prohlížeče se do ní nedostane nikdo, zapisuje jen brána. |
-| Kontrola obsahu | Projdou jen známé suroviny a jeden hlas na každou, a to jen z našeho webu. |
-| Zpětná oprava | Podvodné lístky lze smazat a příští přepočet výsledky opraví. |
+| Anonymní účet Firebase | Prohlížeč na pozadí dostane účet s náhodným číslem a k němu jeden lístek. Změna ho přepíše. |
+| Limit na IP adresu | Firebase dovolí z jedné adresy založit 100 nových anonymních účtů za hodinu. |
+| Pravidla databáze | Každý zapíše a přečte jen svůj lístek. Projdou jen známé suroviny a jeden hlas na každou. |
+| Přepočet bez klíče | Číst všechny lístky smí jen úloha v tomto repozitáři. Žádný klíč neexistuje, takže nemůže uniknout. |
+
+Slabina: kdo umí programovat, může si z jedné adresy založit až 100 lístků za hodinu. Kdyby se to dělo, další vrstvou je Firebase App Check.
 
 **Proč ne přísněji:** limit jeden hlas na IP adresu by vyřadil rodiny i zákazníky mobilních operátorů. Otisk zařízení je sporný kvůli
 soukromí a stejné iPhony by splývaly. SMS nebo přihlášení přes Google je fakticky registrace.
 
-**Soukromí:** IP adresa se neukládá, jen její otisk, který se každý den mění a do dvou dnů se smaže.
+**Soukromí:** ukládá se jen náhodné číslo, vybrané suroviny a čas. IP adresu do databáze nedáváme, Google ji vidí jako u každé návštěvy.
 
 ### Vejde se tam celé Česko?
 
-Hrubý odhad: na člověka 4 zápisy, 4 dotazy na bránu a 15 zmíněných surovin.
+Hrubý odhad: na člověka 4 zápisy a 15 zmíněných surovin.
 Ceny databáze jsou podle základního regionu v ceníku, evropský může být dražší.
 
-| Hlasujících | Zápisy celkem | Přepočty za den | Brána |
-|---|---|---|---|
-| 10 tisíc | zdarma při nejvýš 5 tisících nových lidí denně | zdarma | zdarma |
-| 100 tisíc | asi $0,4 | pod $0,1 | zdarma při nejvýš 25 tisících lidí denně, jinak $5 měsíčně |
-| 1 milion | asi $4 | asi $0,4 | $5 měsíčně |
-| 10 milionů | asi $36 | asi $4 | asi $14 |
+| Hlasujících | Zápisy celkem | Přepočty za den |
+|---|---|---|
+| 10 tisíc | zdarma při nejvýš 5 tisících nových lidí denně | zdarma |
+| 100 tisíc | asi $0,4 | pod $0,1 |
+| 1 milion | asi $4 | asi $0,4 |
+| 10 milionů | asi $36 | asi $4 |
 
 | Riziko | Co s ním |
 |---|---|
-| Mobilní operátoři mají za jednou IP spoustu lidí a jejich lístky spadnou do karantény. | Sledovat karanténu, před Vánoci zvýšit limit. |
+| Mobilní operátoři mají za jednou IP spoustu lidí a narazí na limit nových účtů. | Hlas počká v prohlížeči a zkusí se znovu. Před Vánoci zvýšit limit ve Firebase. |
 | V prosinci dojdou bezplatné limity. | Před kampaní zapnout placené tarify a upozornění na útratu. |
-| GitHub Pages má měkký limit 100 GB měsíčně. | Web má i s daty asi 60 kB a soubory bude držet mezipaměť Cloudflare. |
+| GitHub Pages má měkký limit 100 GB měsíčně. | Web má i s daty asi 60 kB, takže to stačí zhruba na 1,5 milionu návštěv měsíčně. |
 | Plánované úlohy GitHubu se zpožďují a po 60 dnech bez aktivity ve veřejném repozitáři vypnou. | Po pauze úlohu znovu zapnout. |
 | Dotaz `count()` musí skončit do 60 sekund. | Před kampaní zátěžový test, případně počítat po částech. |
 
@@ -107,8 +107,8 @@ Ověřeno 24. 12. 2026 v registru CZ.NIC. Volná doména může kdykoli zmizet.
 ## 6. Postup
 
 1. ~~Rešerše, seznam surovin, doména~~ hotovo.
-2. ~~Web, brána, přepočet a jejich testy~~ hotovo.
-3. Účty a klíče podle `SPUSTENI.md`, zveřejnění na GitHubu.
+2. ~~Web, ukládání hlasů, přepočet a jejich testy~~ hotovo.
+3. Doména podle `SPUSTENI.md`.
 4. Zkouška s rodinou a známými, oprava seznamu surovin.
 5. Zátěžový test a placené tarify (listopad 2027).
 6. Kampaň 2027: oslovit média kolem 1. prosince, špička přijde 20.–24. 12. Po Vánocích článek s výsledky.
@@ -116,17 +116,16 @@ Ověřeno 24. 12. 2026 v registru CZ.NIC. Volná doména může kdykoli zmizet.
 ## 7. Jak spustit a otestovat u sebe
 
 - Web: dvojklik na `index.html`.
-- Testy brány: v této složce `python -m http.server 8791 --bind 127.0.0.1` a otevřít `http://127.0.0.1:8791/testy/worker.html`.
+- Test vyhodnocení salátů: v této složce `python -m http.server 8791 --bind 127.0.0.1` a otevřít `http://127.0.0.1:8791/testy/salaty.html`.
+- Test pravidel na skutečné databázi (po sobě uklidí): `python testy/test_pravidla.py`.
 - Test přepočtu: `python testy/test_prepocet.py`.
-- Nová surovina: řádek v `data/suroviny.js`, potom znovu nasadit bránu.
+- Nová surovina: řádek v `data/suroviny.js`, potom i do `firestore.rules` a pravidla publikovat.
 
 ## Zdroje k technice
 
 - Firestore, ceny: https://cloud.google.com/firestore/pricing
 - Firestore, `count()`: https://firebase.google.com/docs/firestore/query-data/aggregation-queries
-- Workers, limity: https://developers.cloudflare.com/workers/platform/limits/
-- Workers, ceny: https://developers.cloudflare.com/workers/platform/pricing/
-- Turnstile, tarify: https://developers.cloudflare.com/turnstile/plans/
+- Firebase Auth, limity: https://firebase.google.com/docs/auth/limits
 - GitHub Pages, limity: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
 - D21: https://en.wikipedia.org/wiki/D21_%E2%80%93_Jane%C4%8Dek_method
 - Schvalovací hlasování: https://en.wikipedia.org/wiki/Approval_voting

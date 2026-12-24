@@ -9,17 +9,23 @@ spravne = collections.Counter((i, h) for l in listky for i, h in l.items())
 stav = {'vypadky': 5, 'rozbite': False}
 class S(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
+    def do_GET(self):   # GitHub vydává potvrzení totožnosti
+        assert self.headers['authorization'] == 'Bearer R' and 'audience=https%3A%2F%2Fiam.googleapis.com%2Fprojects%2F1%2Fx' in self.path, self.path
+        d = b'{"value": "GH"}'
+        self.send_response(200); self.send_header('content-length', str(len(d))); self.end_headers(); self.wfile.write(d)
     def do_POST(self):
         telo = self.rfile.read(int(self.headers['content-length']))
         kod = 200
-        if self.path == '/token': o = {'access_token': 'T'}
+        if self.path == '/v1/token':
+            d = json.loads(telo); assert d['subjectToken'] == 'GH' and d['audience'] == '//iam.googleapis.com/projects/1/x', d
+            o = {'access_token': 'T'}
         elif stav['rozbite']: kod, o = 403, {}
         elif stav['vypadky'] > 0: stav['vypadky'] -= 1; kod, o = 503, {}
         else:
             assert self.headers['authorization'] == 'Bearer T'
             q = json.loads(telo)['structuredAggregationQuery']['structuredQuery']
-            if q['from'][0]['collectionId'] == 'karantena': n = 7
-            elif 'where' not in q: n = len(listky)
+            assert q['from'] == [{'collectionId': 'listky'}]
+            if 'where' not in q: n = len(listky)
             else:
                 f = q['where']['fieldFilter']
                 n = sum(l.get(f['field']['fieldPath'][2:]) == int(f['value']['integerValue']) for l in listky)
@@ -31,14 +37,18 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with tempfile.TemporaryDirectory() as d:
     d = pathlib.Path(d)
     for x in ('data', 'nastroje'): shutil.copytree(K / x, d / x)
-    klic = subprocess.run(['openssl', 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:2048'], capture_output=True, text=True, check=True).stdout
     u = f'http://127.0.0.1:{srv.server_port}'
-    env = {**os.environ, 'FIRESTORE_URL': u, 'TOKEN_URL': u + '/token', 'PYTHONIOENCODING': 'utf-8',
-           'GOOGLE_UCET': json.dumps({'client_email': 'a@b', 'project_id': 'test', 'private_key': klic})}
+    env = {**os.environ, 'FIRESTORE_URL': u, 'STS_URL': u, 'PYTHONIOENCODING': 'utf-8', 'PROJEKT': 'test',
+           'POSKYTOVATEL': 'projects/1/x', 'ACTIONS_ID_TOKEN_REQUEST_URL': u + '/gh?v=1', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN': 'R'}
     spust = lambda: subprocess.run([sys.executable, str(d / 'nastroje/prepocet.py')], env=env, capture_output=True, text=True, encoding='utf-8')
+    precti = lambda t: json.loads(t[t.index('= {') + 2:t.rindex(';')])
+    vsechny, listky, puvodni = listky, listky[:19], precti((d / 'data/vysledky.js').read_text(encoding='utf-8'))
+    r = spust(); assert r.returncode == 0, r.stderr
+    assert precti((d / 'data/vysledky.js').read_text(encoding='utf-8')) == puvodni | {'skutecnych': 19}
+    print('OK pod 20 lístků zůstanou zkušební čísla'); listky = vsechny; stav['vypadky'] = 5
     r = spust(); assert r.returncode == 0, r.stderr
     t = (d / 'data/vysledky.js').read_text(encoding='utf-8')
-    v = json.loads(t[t.index('= ') + 2:t.rindex(';')])
+    v = precti(t)
     assert v['listku'] == 500 and v['zkusebni'] is False
     assert v['hlasy'] == {i: spravne[i, 1] for i in IDS}
     trojka = sorted(IDS, key=lambda i: abs(spravne[i, 1] - 250))[:3]
