@@ -11,9 +11,8 @@ Tajné klíče vkládej jen do uvedených políček. Nikdy je nedávej do soubor
 ## 2. Firebase
 Hotovo: projekt `brsalat-46fa3` (tarif Spark, zdarma), Firestore ve Frankfurtu, pravidla nepustí zvenku nikoho, vypnutý index na poli `t`.
 
-Zbývá v Google Cloud (IAM, Service accounts) založit dva účty a ke každému klíč JSON:
-- `brana`, role Cloud Datastore User,
-- `prepocet`, role Cloud Datastore Viewer.
+Hotové jsou i dva servisní účty: `brana` (Cloud Datastore User) a `prepocet` (Cloud Datastore Viewer). Ke každému existuje jeden klíč JSON,
+který má u sebe jen správce. Do GitHubu a Cloudflare se vkládají až při zapnutí, jinak by přepočet nahradil zkušební čísla prázdnými.
 
 ## 3. GitHub
 Hotovo: veřejný repozitář a zkušební web na https://tuhacek212.github.io/bramborovy-salat/. Po každém nahrání se sám aktualizuje.
