@@ -12,7 +12,7 @@ V projektu nejsou žádné tajné klíče a nic se nikam nevkládá. Klíč v `d
   a CNAME `www` na `tuhacek212.github.io`. Certifikát i HTTPS obstarává GitHub. Kdyby web najednou hlásil chybu 508, vrátil Wedos do DNS adresy své ochrany (185.8.237.x).
 
 ## Údržba
-- **Kolik lidí hlasovalo:** do 20 receptů je počet v horním pruhu webu, potom pod hlavní otázkou a ve statistice (i s denním přírůstkem). Počty po dnech jsou v `data/vysledky.js` na webu, položka `prubeh`.
+- **Kolik lidí hlasovalo:** počet je pod hlavní otázkou, od 20 receptů i ve statistice. Počty po dnech jsou v `data/vysledky.js` na webu, položka `prubeh`.
 - **Přepočet hned:** GitHub, Actions, „Web a přepočet výsledků“, Run workflow. Sám běží po čtvrthodině, GitHub ho ale může zdržet.
 - **Po změně surovin:** doplnit `data/suroviny.js` i `firestore.rules`, pravidla publikovat ve Firebase (Firestore, Rules) a spustit `python testy/test_pravidla.py`.
 - **Limity zdarma:** 20 000 uložených hlasů denně. Nad to se hlasy nezapíšou, prohlížeč to zkouší dál. Před velkou kampaní zapnout placený tarif Blaze a upozornění na útratu.

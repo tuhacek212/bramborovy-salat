@@ -105,11 +105,8 @@ const narodniRecept = () => LISTKU ? oblibene.map(s => s.id).filter(id => podil(
 const cislo = n => n.toLocaleString('cs-CZ');
 // 99,6 % nesmí vypadat jako jednomyslnost
 const procenta = p => { const x = Math.round(p * 100); return (p > 0 && x === 0) ? 1 : (p < 1 && x === 100) ? 99 : x; };
-// Kolik receptů přibylo od konce předchozího dne, kdy se sčítalo.
-function pribylo() {
-  const dny = Object.entries(window.VYSLEDKY.prubeh || {}).sort(), dnes = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
-  return dny.length > 1 && dny.at(-1)[0] === dnes ? Math.max(0, dny.at(-1)[1] - dny.at(-2)[1]) : 0;
-}
+// Dokud je receptů málo, statistika je ukázka z vymyšlených čísel a musí to u ní být napsané.
+const UKAZKA = window.VYSLEDKY.zkusebni, SKUTECNYCH = UKAZKA ? window.VYSLEDKY.skutecnych || 0 : LISTKU;
 const tvar = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c;
 
 function nahoda(text) {
@@ -247,7 +244,7 @@ function ukazStatistiku() {
   const zebricek = S.map(s => s.id).sort((a, b) => podil(b) - podil(a));
   const narodni = narodniRecept(), vetsina = zebricek.filter(id => podil(id) > .5 && podil(id) < NARODNI), cas = window.VYSLEDKY.aktualizovano;
   e.innerHTML = `<h1>Co na to národ</h1>
-    <p class="uvod">Sečteno z ${cislo(LISTKU)} receptů${!window.VYSLEDKY.zkusebni && pribylo() ? `, dnes přibylo ${cislo(pribylo())}` : ''}${cas ? `, naposledy ${new Date(cas).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}.</p>
+    <p class="uvod">${UKAZKA ? 'Zatím ukázka s vymyšlenými čísly. Skutečná začnou od 20 receptů' : `Sečteno z ${cislo(LISTKU)} receptů`}${cas ? `, naposledy ${new Date(cas).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}.</p>
     <div class="blok"><h2>Kvůli tomuhle se u stolu nemluví</h2><p>Tři suroviny, které národ dělí nejblíž půl na půl. Rozhoduje většina, ne kdo víc křičí.</p><div class="trojka">${sporne.map(spor).join('')}</div>
       <h3 class="pasmo">Poslat výsledek poraženým</h3>${tlacitka()}</div>
     <div class="blok narodni"><div><h2>Národní recept</h2><p>Na tomhle se shodne aspoň ${NARODNI * 100} % lidí. Zbytek ať si dá řízek s chlebem.</p><ul><li>Brambory</li>${narodni.map(id => `<li>${esc(nazev(id))}</li>`).join('')}</ul>${vetsina.length ? `<p class="vetsina">Většina přidává taky: ${vetsina.map(mala).map(esc).join(', ')}. Na smíření národa to ale nestačí.</p>` : ''}</div>
@@ -294,7 +291,7 @@ function ukazMuj() {
   const slova = ids => `<p class="slova">${ids.map(mala).map(esc).join(', ')}</p>`, srovnat = p.shoda !== null;
   e.innerHTML = `<div class="dvasloupce"><div><p class="nadtitul">Tvůj salát je</p><h1>${esc(p.titul)}</h1><div class="udaje">
       <p class="veta">${esc(p.typ.veta)}</p>
-      ${srovnat ? `<p class="shoda">Shoda s národem: ${proc(p.shoda)}</p><div>${hoste(odejde(p.shoda))}<p>${osud(odejde(p.shoda))}</p></div>` : ''}
+      ${srovnat ? `<p class="shoda">Shoda s národem: ${proc(p.shoda)}</p><div>${hoste(odejde(p.shoda))}<p>${osud(odejde(p.shoda))}</p>${UKAZKA ? '<p class="ukazka">Zatím počítáno z vymyšlených čísel.</p>' : ''}</div>` : ''}
       ${!srovnat || p.typ.exot ? '' : k ? `<p>Největší kacířství: <b>${esc(mala(k))}</b>. V receptu to má jen ${proc(podil(k))} lidí.</p>` : '<p>Žádné kacířství. Všechno to dává i většina ostatních. Trochu nuda, ne?</p>'}
       ${srovnat ? `<div><p>Hraješ za:</p><ul class="tymy">${sporne.map(id => `<li class="${id in listek.v ? 'pro' : ''}">${esc(tym(id, id in listek.v))}</li>`).join('')}</ul></div>` : ''}
     </div><div class="kroky">${hotovo() ? '<a class="hlavni" href="#statistika">Co na to národ</a>' : '<a class="hlavni" href="#recept">Přidat suroviny</a>'}</div>${srovnat ? `<h2 class="pohadat">Pohádat se na sítích</h2>${tlacitka()}` : ''}</div>
@@ -443,10 +440,8 @@ function stranka() {
 }
 addEventListener('hashchange', stranka);
 pozvanka();
-$('zkusebni').hidden = !window.VYSLEDKY.zkusebni;
-$('pocet').hidden = window.VYSLEDKY.zkusebni || !LISTKU;
-$('pocet').textContent = `Už máme ${cislo(LISTKU)} ${tvar(LISTKU, 'recept', 'recepty', 'receptů')}.`;
-if (window.VYSLEDKY.skutecnych >= 0) $('zkusebni').textContent = `Čísla jsou zatím vymyšlená. Skutečná začnou od 20 receptů, teď jich je ${window.VYSLEDKY.skutecnych}.`;
+$('pocet').hidden = !SKUTECNYCH;
+$('pocet').textContent = `Už máme ${cislo(SKUTECNYCH)} ${tvar(SKUTECNYCH, 'recept', 'recepty', 'receptů')}.`;
 stranka();
 if (NASTAVENI.klic && listek.ceka) naplanuj(1000);
 })();

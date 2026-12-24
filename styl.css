@@ -21,7 +21,7 @@ a { color: inherit; }
 button { font: inherit; font-weight: 800; color: inherit; cursor: pointer; border: 0; background: none; }
 :focus-visible { outline: 3px solid var(--modra); outline-offset: 3px; }
 
-.zkusebni { background: var(--modra); color: #fff; text-align: center; font-size: 14px; padding: 6px 16px; }
+.ukazka { font-size: 14px; }
 .hlava {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px;
   padding: 12px 20px; width: 100%; max-width: 1080px; margin: 0 auto;
