@@ -105,6 +105,11 @@ const narodniRecept = () => LISTKU ? oblibene.map(s => s.id).filter(id => podil(
 const cislo = n => n.toLocaleString('cs-CZ');
 // 99,6 % nesmí vypadat jako jednomyslnost
 const procenta = p => { const x = Math.round(p * 100); return (p > 0 && x === 0) ? 1 : (p < 1 && x === 100) ? 99 : x; };
+// Kolik receptů přibylo od konce předchozího dne, kdy se sčítalo.
+function pribylo() {
+  const dny = Object.entries(window.VYSLEDKY.prubeh || {}).sort(), dnes = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+  return dny.length > 1 && dny.at(-1)[0] === dnes ? Math.max(0, dny.at(-1)[1] - dny.at(-2)[1]) : 0;
+}
 const tvar = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c;
 
 function nahoda(text) {
@@ -242,7 +247,7 @@ function ukazStatistiku() {
   const zebricek = S.map(s => s.id).sort((a, b) => podil(b) - podil(a));
   const narodni = narodniRecept(), vetsina = zebricek.filter(id => podil(id) > .5 && podil(id) < NARODNI), cas = window.VYSLEDKY.aktualizovano;
   e.innerHTML = `<h1>Co na to národ</h1>
-    <p class="uvod">Sečteno z ${cislo(LISTKU)} receptů${cas ? `, naposledy ${new Date(cas).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}.</p>
+    <p class="uvod">Sečteno z ${cislo(LISTKU)} receptů${!window.VYSLEDKY.zkusebni && pribylo() ? `, dnes přibylo ${cislo(pribylo())}` : ''}${cas ? `, naposledy ${new Date(cas).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}.</p>
     <div class="blok"><h2>Kvůli tomuhle se u stolu nemluví</h2><p>Tři suroviny, které národ dělí nejblíž půl na půl. Rozhoduje většina, ne kdo víc křičí.</p><div class="trojka">${sporne.map(spor).join('')}</div>
       <h3 class="pasmo">Poslat výsledek poraženým</h3>${tlacitka()}</div>
     <div class="blok narodni"><div><h2>Národní recept</h2><p>Na tomhle se shodne aspoň ${NARODNI * 100} % lidí. Zbytek ať si dá řízek s chlebem.</p><ul><li>Brambory</li>${narodni.map(id => `<li>${esc(nazev(id))}</li>`).join('')}</ul>${vetsina.length ? `<p class="vetsina">Většina přidává taky: ${vetsina.map(mala).map(esc).join(', ')}. Na smíření národa to ale nestačí.</p>` : ''}</div>
@@ -439,6 +444,8 @@ function stranka() {
 addEventListener('hashchange', stranka);
 pozvanka();
 $('zkusebni').hidden = !window.VYSLEDKY.zkusebni;
+$('pocet').hidden = window.VYSLEDKY.zkusebni || !LISTKU;
+$('pocet').textContent = `Už máme ${cislo(LISTKU)} ${tvar(LISTKU, 'recept', 'recepty', 'receptů')}.`;
 if (window.VYSLEDKY.skutecnych >= 0) $('zkusebni').textContent = `Čísla jsou zatím vymyšlená. Skutečná začnou od 20 receptů, teď jich je ${window.VYSLEDKY.skutecnych}.`;
 stranka();
 if (NASTAVENI.klic && listek.ceka) naplanuj(1000);

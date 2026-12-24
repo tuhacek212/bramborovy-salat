@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 KOREN = pathlib.Path(__file__).resolve().parent.parent
 FIRESTORE = os.environ.get('FIRESTORE_URL', 'https://firestore.googleapis.com')
 NEJMIN = 20   # do tolika receptů web ukazuje označená vymyšlená čísla a k nim skutečný počet
+WEB = os.environ.get('WEB_URL', 'https://bramborovejsalat.cz')
 STS = os.environ.get('STS_URL', 'https://sts.googleapis.com')
 
 
@@ -18,11 +19,11 @@ def seznam_id():
     return ids
 
 
-def posli(url, data, hlavicky):
+def posli(url, data, hlavicky, precti=json.load):
     for pokus in range(4):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data, hlavicky), timeout=70) as r:
-                return json.load(r)
+                return precti(r)
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or pokus == 3:
                 raise
@@ -40,6 +41,17 @@ def pristup():
         'grantType': 'urn:ietf:params:oauth:grant-type:token-exchange', 'audience': google, 'scope': 'https://www.googleapis.com/auth/datastore',
         'requestedTokenType': 'urn:ietf:params:oauth:token-type:access_token', 'subjectTokenType': 'urn:ietf:params:oauth:token-type:jwt',
         'subjectToken': github}).encode(), {'content-type': 'application/json'})['access_token']
+
+
+def obsah(text):
+    return json.loads(text[text.index('= {') + 2:text.rindex(';')])
+
+
+def prubeh(celkem):
+    """Počet receptů na konci každého dne. Dřívější dny se přebírají z výsledků, které jsou právě na webu.
+    Když se nepodaří je načíst, přepočet skončí chybou, aby se o ně nepřišlo."""
+    stary = obsah(posli(WEB + '/data/vysledky.js', None, {}, lambda r: r.read().decode('utf-8'))).get('prubeh', {})
+    return stary | {datetime.date.today().isoformat(): celkem}
 
 
 def main():
@@ -60,17 +72,17 @@ def main():
     soubor = KOREN / 'data/vysledky.js'
     if celkem < NEJMIN:
         text = soubor.read_text(encoding='utf-8')
-        ukazka = json.loads(text[text.index('= {') + 2:text.rindex(';')])
+        ukazka = obsah(text)
         if not ukazka['zkusebni']:
             sys.exit('V souboru už nejsou zkušební čísla')
-        soubor.write_text('// ZKUŠEBNÍ, VYMYŠLENÁ ČÍSLA. skutecnych: kolik receptů už je v databázi.\nwindow.VYSLEDKY = ' + json.dumps(ukazka | {'skutecnych': celkem}) + ';\n', encoding='utf-8')
+        soubor.write_text('// ZKUŠEBNÍ, VYMYŠLENÁ ČÍSLA. skutecnych: kolik receptů už je v databázi.\nwindow.VYSLEDKY = ' + json.dumps(ukazka | {'skutecnych': celkem, 'prubeh': prubeh(celkem)}) + ';\n', encoding='utf-8')
         print('Zatím jen', celkem, 'lístků, zůstávají zkušební čísla')
         return
     # Největší hádky: suroviny, které má v receptu nejblíž polovině lidí.
     trojka = sorted(ids, key=lambda i: abs(hlasy[i] - celkem / 2))[:3]
     vysledek = {
         'zkusebni': False, 'aktualizovano': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
-        'listku': celkem, 'trojka': trojka, 'hlasy': hlasy}
+        'listku': celkem, 'trojka': trojka, 'hlasy': hlasy, 'prubeh': prubeh(celkem)}
     # Zapisuje se až úplně nakonec: když cokoli selže, zůstanou na webu předchozí výsledky.
     soubor.write_text('// hlasy: v kolika receptech surovina je\nwindow.VYSLEDKY = ' + json.dumps(vysledek) + ';\n', encoding='utf-8')
     print('Lístků:', celkem)

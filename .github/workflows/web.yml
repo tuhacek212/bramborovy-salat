@@ -3,7 +3,7 @@ on:
   push: { branches: [main] }
   workflow_dispatch:
   schedule:
-    - cron: '3,23,43 * * * *'
+    - cron: '7,22,37,52 * * * *'
 permissions: { contents: read }
 concurrency: { group: web, cancel-in-progress: false }
 jobs:
@@ -21,6 +21,7 @@ jobs:
       - name: Přepočet hlasů
         if: vars.PREPOCET == 'ano'
         env:
+          TZ: Europe/Prague
           PROJEKT: brsalat-46fa3
           POSKYTOVATEL: projects/964903552905/locations/global/workloadIdentityPools/github/providers/github
         run: python3 nastroje/prepocet.py
